@@ -1,0 +1,7 @@
+.claude
+.DS_Store
+example/dist
+node_modules
+example/node_modules
+package-lock.json
+pnpm_lock.yaml
