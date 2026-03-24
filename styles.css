@@ -17,6 +17,5 @@
 .ui-markdown table { border-collapse: collapse; margin: 0.4em 0; }
 .ui-markdown th, .ui-markdown td { border: 1px solid #333; padding: 4px 10px; }
 .ui-markdown img { max-width: 100%; border-radius: 6px; }
-
 .ui-grid { grid-template-columns: repeat(var(--cols), 1fr); }
 @media (max-width: 640px) { .ui-grid { grid-template-columns: 1fr; } }
