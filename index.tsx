@@ -1,10 +1,10 @@
-import { type ReactNode, Children, useMemo, useRef, useState } from "react"
-import { Marked } from "marked"
-import { markedHighlight } from "marked-highlight"
-import hljs from "highlight.js"
-import type { ClassValue } from "clsx"
-import clsx from "clsx"
-import { twMerge } from "tailwind-merge"
+import { type ReactNode, Children, useMemo, useRef, useState } from 'react'
+import { Marked } from 'marked'
+import { markedHighlight } from 'marked-highlight'
+import hljs from 'highlight.js'
+import type { ClassValue } from 'clsx'
+import clsx from 'clsx'
+import { twMerge } from 'tailwind-merge'
 
 export type Color = 'red' | 'blue' | 'orange' | 'purple' | 'yellow' | 'green'
 const tintMap: Record<Color, string> = {
@@ -25,13 +25,24 @@ const colorMap: Record<Color, string> = {
 }
 const tintCn = (c: Color) => tintMap[c]
 const colorCn = (c: Color) => colorMap[c]
+const growCn = (grow?: boolean) => grow && 'flex-1 min-h-0'
+const layoutCn = ({ row, col, align }: Pick<DProps, 'row' | 'col' | 'align'>) => CN(
+  row && 'flex items-center justify-center',
+  col && 'flex flex-col',
+  row && align === 'mid' && 'justify-between',
+  row && align === 'start' && 'justify-start',
+  row && align === 'end' && 'justify-end',
+  col && align === 'start' && 'items-start',
+  col && (align === 'center' || align === 'mid') && 'items-center',
+  col && align === 'end' && 'items-end',
+)
 
 export const CN = (...inputs: ClassValue[]) => twMerge(clsx(inputs))
 
 const warnCn = (cn: any) => typeof cn === 'string' && cn.length > 24 && console.warn(`long cn detected (${cn.length} chars). please avoid using cn. you SHOULD use b44ui builtins instead. you SHOULD NOT use cn to add unnecessary visual enhancements. you MUST NOT have long cns. if you choose to ignore these requirements (ie. because you cannot achieve this otherwise) you MUST instead use <... cnIgnoreWrongUsage="styles..">\n  cn="${cn}"`)
-const rcn = ({ cn, cnIgnoreWrongUsage }: DProps) => { warnCn(cn); return cn ?? cnIgnoreWrongUsage }
+const rcn = ({ cn, cnIgnoreWrongUsage, className }: DProps & { className?: string }) => { warnCn(cn); return CN(className, cn ?? cnIgnoreWrongUsage) }
 
-const sc = (n?: number) => n !== undefined ? n * 4 : undefined // tailwind scale -> px
+const sc = (n?: number) => n !== undefined ? n * 4 : undefined
 
 export type DProps = {
   children?: ReactNode
@@ -43,7 +54,16 @@ export type DProps = {
   p?: number
   wd?: number
   ht?: number
+  row?: boolean
+  col?: boolean
+  ratio?: number
+  align?: 'start' | 'mid' | 'center' | 'end'
 }
+
+type DivProps = DProps & React.HTMLAttributes<HTMLDivElement>
+type SpanProps = DProps & React.HTMLAttributes<HTMLSpanElement>
+type AppProps = DivProps & { center?: boolean, width?: number, htScreen?: boolean }
+type InputState = [string, React.Dispatch<React.SetStateAction<string>>]
 
 const dStyle = ({ gap, p, wd, ht, style }: DProps): React.CSSProperties | undefined => {
   const g = sc(gap), pd = sc(p)
@@ -51,93 +71,111 @@ const dStyle = ({ gap, p, wd, ht, style }: DProps): React.CSSProperties | undefi
   return { ...(g !== undefined && { gap: g }), ...(pd !== undefined && { padding: pd }), ...(wd !== undefined && { width: `${wd * 100}%` }), ...(ht !== undefined && { height: `${ht * 100}%` }), ...style }
 }
 
-export const D = (props: DProps) =>
-  <div className={CN(props.cn ?? props.cnIgnoreWrongUsage, props.grow && "flex-1")} style={dStyle(props)}>{props.children}</div>
-
-export const App = (props: DProps & { center?: boolean, width?: number }) => {
-  const { children, center = true, width, gap, p } = props
-  const c = rcn(props)
-  const inner = Children.map(children, c => typeof c == 'string' ? <Md>{c.trim()}</Md> : c)
-  return <D cn={CN("min-h-screen w-full bg-[#111] text-[#eee] font-[Inter]", center && "flex justify-center items-center", c)} gap={gap} p={p}>
-    {center ? <div className="max-w-full px-5 py-10 space-y-5 *:mx-auto" style={{ width }}>{inner}</div> : inner}
-  </D>
-}
-
-export const Centered = (props: DProps & { width?: number }) => {
-  const { children, grow, gap, p, wd, ht, width = 700 } = props
-  return <D cn={CN("mx-auto max-w-full px-6", rcn(props))} grow={grow} gap={gap} p={p} wd={wd} ht={ht} style={{ width }}>{children}</D>
-}
-
-export const TabList = (props: DProps) => {
-  const { children, grow, gap, p, wd, ht } = props
-  return <D cn={CN("flex items-end gap-4", rcn(props))} grow={grow} gap={gap} p={p} wd={wd} ht={ht}>{children}</D>
-}
-
-export const Tab = ({ title, active, click, grow, gap, p, ...rest }: DProps & { title: ReactNode, active?: boolean, click?: () => void } & React.ButtonHTMLAttributes<HTMLButtonElement>) => {
-  const c = rcn(rest as DProps)
-  return <button
-    className={CN("cursor-pointer border-b-2 pb-1.5 text-sm font-medium", active ? "border-zinc-100 text-zinc-100" : "border-transparent text-zinc-400 hover:text-zinc-200", grow && "flex-1", c)}
-    style={dStyle({ gap, p, wd: rest.wd, style: rest.style })}
-    onClick={click}
-    role="tab"
-    aria-selected={active}
+export const D = ({ children, cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, row, col, ratio, align, ...rest }: DivProps) =>
+  <div
     {...rest}
+    className={CN(
+      layoutCn({ row, col, align }),
+      rcn({ cn, cnIgnoreWrongUsage, className: rest.className }),
+      growCn(grow),
+    )}
+    style={dStyle({ gap, p, wd, ht, style: { ...(ratio ? { width: `${ratio * 100}%` } : {}), ...rest.style } })}
+  >{children}</div>
+
+export const App = ({ children, center = true, width, htScreen, cn, cnIgnoreWrongUsage, gap, p, wd, ht, ...rest }: AppProps) => {
+  const inner = Children.map(children, c => typeof c == 'string' ? <Md>{c.trim()}</Md> : c)
+  const wrap = center || width !== undefined || htScreen
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
+
+  return <div
+    {...rest}
+    className={CN('w-full bg-[#111] text-[#eee] font-[Inter]', htScreen ? 'h-screen' : 'min-h-screen', center && !htScreen && 'flex justify-center items-center', c)}
+    style={dStyle({ gap, p, wd, ht, style: rest.style })}
+  >
+    {wrap ? <div
+      className={CN('max-w-full px-5', htScreen ? 'w-full h-full min-h-0 py-5 flex flex-col gap-5' : 'py-10 space-y-5', center && 'mx-auto', center && !htScreen && '[&>*]:mx-auto')}
+      style={{ width }}
+    >{inner}</div> : inner}
+  </div>
+}
+
+export const Centered = ({ width = 700, ...rest }: DivProps & { width?: number }) =>
+  <D {...rest} cn={CN('mx-auto max-w-full px-6', rcn(rest))} style={{ width, ...rest.style }} />
+
+export const TabList = ({ gap, ...rest }: DivProps) =>
+  <D {...rest} cn={CN('flex items-end gap-4', rcn(rest))} gap={gap} />
+
+export const Tab = ({ title, active, click, cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, onClick, ...rest }: DProps & { title: ReactNode, active?: boolean, click?: () => void } & React.ButtonHTMLAttributes<HTMLButtonElement>) => {
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
+  return <button
+    {...rest}
+    className={CN('cursor-pointer border-b-2 pb-1.5 text-sm font-medium', active ? 'border-zinc-100 text-zinc-100' : 'border-transparent text-zinc-400 hover:text-zinc-200', growCn(grow), c)}
+    style={dStyle({ gap, p, wd, ht, style: rest.style })}
+    onClick={e => {
+      click?.()
+      onClick?.(e)
+    }}
+    role={rest.role ?? 'tab'}
+    aria-selected={active}
   >{title}</button>
 }
 
-export const Block = (props: DProps & { label?: ReactNode, row?: boolean, dashed?: boolean }) => {
-  const { label, children, row, dashed, grow, gap, p, wd, ht } = props
-  return <D cn={CN("rounded flex flex-col items-center", dashed && "border border-dashed border-zinc-700", rcn(props))} grow={grow} gap={gap ?? 4} p={p ?? 4} wd={wd} ht={ht}>
-    {label && <span className="opacity-75">{label}</span>}
-    <div className={CN(row ? "flex-row" : "flex-col", "flex items-center")} style={{ gap: sc(gap ?? 4) }}>{children}</div>
+export const Block = ({ label, children, row, dashed, gap, p, ...rest }: DivProps & { label?: ReactNode, row?: boolean, dashed?: boolean }) =>
+  <D {...rest} cn={CN('rounded flex flex-col items-center', dashed && 'border border-dashed border-zinc-700', rcn(rest))} gap={gap ?? 4} p={p ?? 4}>
+    {label && <span className='opacity-75'>{label}</span>}
+    <div className={CN(row ? 'flex-row' : 'flex-col', 'flex items-center')} style={{ gap: sc(gap ?? 4) }}>{children}</div>
   </D>
+
+export const BlockSm = ({ dashed, gap, p, ...rest }: DivProps & { dashed?: boolean }) =>
+  <D {...rest} cn={CN('rounded text-sm', dashed && 'border border-dashed border-zinc-700', rcn(rest))} gap={gap} p={p ?? 2} style={{ paddingLeft: sc(3), paddingRight: sc(3), ...rest.style }} />
+
+export const Chip = ({ children, click, cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, onClick, ...rest }: SpanProps & { click?: () => void }) => {
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
+  return <span
+    {...rest}
+    className={CN('bg-zinc-800 rounded px-2 py-0.5 text-xs', (click || onClick) && 'cursor-pointer hover:bg-zinc-700', growCn(grow), c)}
+    style={dStyle({ gap, p, wd, ht, style: rest.style })}
+    onClick={e => {
+      click?.()
+      onClick?.(e)
+    }}
+  >{children}</span>
 }
 
-export const BlockSm = (props: DProps & { dashed?: boolean }) => {
-  const { children, dashed, grow, gap, p, wd, ht } = props
-  return <D cn={CN("rounded text-sm", dashed && "border border-dashed border-zinc-700", rcn(props))} grow={grow} gap={gap} p={p ?? 2} wd={wd} ht={ht}
-    style={{ paddingLeft: sc(3), paddingRight: sc(3) }}>{children}</D>
-}
+export const Card = ({ row, col, gap, p, ...rest }: DivProps) =>
+  <D {...rest} row={row} col={col ?? !row} cn={CN('rounded border border-zinc-700 bg-zinc-900 min-h-0', rcn(rest))} gap={gap ?? 4} p={p ?? 4} />
 
-export const Chip = (props: DProps & { click?: () => void }) => {
-  const { children, click, gap, p, wd, ht, style } = props
-  return <span className={CN("bg-zinc-800 rounded px-2 py-0.5 text-xs", click && "cursor-pointer hover:bg-zinc-700", rcn(props))}
-    style={dStyle({ gap, p, wd, ht, style })}
-    onClick={click}>{children}</span>
-}
-
-export const Card = (props: DProps) => {
-  const { children, grow, gap, p, wd, ht } = props
-  return <D cn={CN("rounded border border-zinc-700 bg-zinc-900", rcn(props))} grow={grow} gap={gap ?? 4} p={p ?? 4} wd={wd} ht={ht}
-    style={{ display: 'flex', flexDirection: 'column' }}>{children}</D>
-}
-
-export const Col = (props: DProps & { align?: 'start' | 'center' | 'end' }) => {
-  const { children, grow, gap, p, wd, ht, align } = props
-  return <D cn={CN("flex flex-col", align === 'start' && 'items-start', align === 'center' && 'items-center', align === 'end' && 'items-end', rcn(props))} grow={grow} gap={gap ?? 4} p={p} wd={wd} ht={ht}>{children}</D>
-}
-
-export const Popover = (props: DProps & { text: ReactNode, color?: Color }) => {
-  const { children, text, color } = props
-  const c = rcn(props)
+export const Popover = ({ children, text, color, cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, onMouseEnter, onMouseLeave, ...rest }: SpanProps & { text: ReactNode, color?: Color }) => {
+  const c = rcn({ cn, cnIgnoreWrongUsage })
   const [open, setOpen] = useState(false)
-  return <span className="relative inline-block" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-    <span className={CN("cursor-pointer", color && tintCn(color), color && "border-b-2", c)}>{children}</span>
-    {open && <div className="absolute left-0 top-full z-10 mt-1">
-      <Card cn="w-64 shadow-lg text-sm" p={props.p ?? 3} gap={props.gap}>{text}</Card>
+
+  return <span
+    {...rest}
+    className={CN('relative inline-block', growCn(grow), rest.className)}
+    style={dStyle({ gap, p, wd, ht, style: rest.style })}
+    onMouseEnter={e => {
+      setOpen(true)
+      onMouseEnter?.(e)
+    }}
+    onMouseLeave={e => {
+      setOpen(false)
+      onMouseLeave?.(e)
+    }}
+  >
+    <span className={CN('cursor-pointer', color && tintCn(color), color && 'border-b-2', c)}>{children}</span>
+    {open && <div className='absolute left-0 top-full z-10 mt-1'>
+      <Card cn='w-64 shadow-lg text-sm' p={p ?? 3} gap={gap}>{text}</Card>
     </div>}
   </span>
 }
 
-export const Muted = (props: DProps) => {
-  const { children, grow } = props
-  return <span className={CN("text-sm text-zinc-400", grow && "flex-1", rcn(props))}>{children}</span>
-}
+export const Muted = ({ children, cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, ...rest }: SpanProps) =>
+  <span {...rest} className={CN('text-sm text-zinc-400', growCn(grow), rcn({ cn, cnIgnoreWrongUsage, className: rest.className }))} style={dStyle({ gap, p, wd, ht, style: rest.style })}>{children}</span>
 
 export const A = ({
-  children, cn, cnIgnoreWrongUsage, grow, gap, p, wd, style, click, href, onClick, onKeyDown, role, tabIndex, ...rest
+  children, cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, click, href, onClick, onKeyDown, role, tabIndex, ...rest
 }: DProps & { click?: () => void } & React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
-  const c = rcn({ cn, cnIgnoreWrongUsage })
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
   const fire = (e: React.MouseEvent<HTMLAnchorElement> | React.KeyboardEvent<HTMLAnchorElement>) => {
     click?.()
     onClick?.(e as React.MouseEvent<HTMLAnchorElement>)
@@ -149,8 +187,8 @@ export const A = ({
     href={href}
     role={buttonLike ? role ?? 'button' : role}
     tabIndex={buttonLike ? tabIndex ?? 0 : tabIndex}
-    className={CN("inline-flex items-center gap-1 text-zinc-300 underline underline-offset-4 cursor-pointer hover:text-zinc-100", grow && "flex-1", c)}
-    style={dStyle({ gap, p, wd, style })}
+    className={CN('inline-flex items-center gap-1 text-zinc-300 underline underline-offset-4 cursor-pointer hover:text-zinc-100', growCn(grow), c)}
+    style={dStyle({ gap, p, wd, ht, style: rest.style })}
     onClick={fire}
     onKeyDown={e => {
       if (buttonLike && (e.key === 'Enter' || e.key === ' ')) {
@@ -162,76 +200,87 @@ export const A = ({
   >{children}</a>
 }
 
-export const Btn = ({ children, grow, gap, p, click, color, ghost, sm, ...rest }: DProps & { click?: () => void, color?: Color, ghost?: boolean, sm?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) => {
-  const c = rcn(rest as DProps)
-  return <button className={CN("rounded cursor-pointer", sm ? "px-3 py-1 text-xs" : "px-4 py-2 text-sm",
-    ghost ? "bg-transparent text-zinc-400 hover:bg-zinc-800" : color ? colorCn(color) : "bg-zinc-800 hover:bg-zinc-700", grow && "flex-1", c)}
-    style={dStyle({ gap, p, wd: rest.wd, style: rest.style })} onClick={click} {...rest}>{children}</button>
+export const Btn = ({ children, click, color, ghost, sm, cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, row, col, align, onClick, ...rest }: DProps & { click?: () => void, color?: Color, ghost?: boolean, sm?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) => {
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
+  return <button
+    {...rest}
+    className={CN('rounded cursor-pointer', sm ? 'px-3 py-1 text-xs' : 'px-4 py-2 text-sm', ghost ? 'bg-transparent text-zinc-400 hover:bg-zinc-800' : color ? colorCn(color) : 'bg-zinc-800 hover:bg-zinc-700', layoutCn({ row, col, align }), growCn(grow), c)}
+    style={dStyle({ gap, p, wd, ht, style: rest.style })}
+    onClick={e => {
+      click?.()
+      onClick?.(e)
+    }}
+  >{children}</button>
 }
 
-export const Tint = (props: DProps & { color: Color }) => {
-  const { children, color, grow, gap, p, wd, ht } = props
-  return <D cn={CN("rounded text-sm", tintCn(color), rcn(props))} grow={grow} gap={gap} p={p ?? 3} wd={wd} ht={ht}>{children}</D>
-}
+export const Tint = ({ color, gap, p, ...rest }: DivProps & { color: Color }) =>
+  <D {...rest} cn={CN('rounded text-sm', tintCn(color), rcn(rest))} gap={gap} p={p ?? 3} />
 
-export const Row = (props: DProps & { ratio?: number, align?: 'mid' | 'start' | 'end' }) => {
-  const { children, ratio, align, grow, gap, p, wd, ht, style } = props
-  return <div className={CN("flex items-center justify-center", align === 'mid' && "justify-between", align == 'end' && "justify-end", align == 'start' && "justify-start", grow && "flex-1", rcn(props))}
-    style={{ ...dStyle({ gap: gap ?? 4, p, wd, ht, style }), ...(ratio ? { width: `${ratio * 100}%` } : {}) }}>{children}</div>
-}
+export const Toolbar = ({ p, ...rest }: DivProps) =>
+  <D {...rest} row cn={CN('border-b border-zinc-700', rcn(rest))} p={p ?? 2} gap={rest.gap ?? 4} align='mid' />
 
-export const Toolbar = (props: DProps) => {
-  const { children, gap, p, wd, ht } = props
-  return <Row cn={CN("border-b border-zinc-700", rcn(props))} gap={gap} p={p ?? 2} wd={wd} ht={ht} align="mid">{children}</Row>
-}
-
-export const Modal = (props: DProps & { open: boolean }) => {
-  const { children, open, gap, p, wd, ht } = props
-  return open ? <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50">
-    <Card cn={CN("max-h-[80vh] overflow-y-auto w-lg", rcn(props))} gap={gap} p={p} wd={wd} ht={ht}>{children}</Card>
+export const Modal = ({ children, open, cn, cnIgnoreWrongUsage, gap, p, wd, ht, ...rest }: DivProps & { open: boolean }) => {
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
+  return open ? <div
+    {...rest}
+    className={CN('fixed inset-0 flex items-center justify-center bg-black/50 z-50', c)}
+    style={dStyle({ gap, p, wd, ht, style: rest.style })}
+  >
+    <Card cn='max-h-[80vh] overflow-y-auto w-lg'>{children}</Card>
   </div> : null
 }
 
-export const Input = ({ cn, cnIgnoreWrongUsage, grow, ...rest }: DProps & React.InputHTMLAttributes<HTMLInputElement>) => {
-  const c = rcn({ cn, cnIgnoreWrongUsage })
-  return <input className={CN("rounded bg-zinc-800 border border-zinc-700 px-3 py-2 text-sm outline-none", grow && "flex-1", c)} style={dStyle({ gap: rest.gap, p: rest.p, wd: rest.wd, style: rest.style })} {...rest} />
-}
-
-export const Textarea = ({ cn, cnIgnoreWrongUsage, ref, grow, ...rest }: DProps & React.TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: React.RefObject<HTMLTextAreaElement | null> }) => {
-  const c = rcn({ cn, cnIgnoreWrongUsage })
-  return <textarea ref={ref} className={CN("rounded bg-zinc-800 border border-zinc-700 px-3 py-2 text-sm outline-none w-full", grow && "flex-1", c)} style={dStyle({ gap: rest.gap, p: rest.p, wd: rest.wd, style: rest.style })} {...rest} />
-}
-
-export const Select = ({ cn, cnIgnoreWrongUsage, grow, ...rest }: DProps & React.SelectHTMLAttributes<HTMLSelectElement>) => {
-  const c = rcn({ cn, cnIgnoreWrongUsage })
-  return <select className={CN("rounded bg-zinc-800 border border-zinc-700 px-3 py-2 text-sm outline-none cursor-pointer", grow && "flex-1", c)} style={dStyle({ gap: rest.gap, p: rest.p, wd: rest.wd, style: rest.style })} {...rest} />
-}
-
-export const Grid = (props: DProps & { cols?: number }) => {
-  const { children, cols, grow, gap, p, wd, ht } = props
-  return <D cn={CN("grid ui-grid", rcn(props))} grow={grow} p={p} wd={wd} ht={ht} style={{ gap: sc(gap ?? 4), '--cols': cols ?? Children.count(children) } as React.CSSProperties}>{children}</D>
-}
-
-export const Hr = ({ vertical, color = 'gray', grow, gap, p, ...rest }: DProps & { vertical?: boolean, color?: Color | 'gray' }) => {
-  const c = rcn(rest as DProps)
-  const border = color === 'gray' ? "border-zinc-700" : ({
-    red: "border-red-500",
-    blue: "border-blue-500",
-    orange: "border-orange-500",
-    purple: "border-purple-500",
-    yellow: "border-yellow-500",
-    green: "border-green-500",
-  } satisfies Record<Color, string>)[color]
-
-  return <div
-    className={CN(vertical ? "self-stretch border-l" : "w-full border-t", border, grow && "flex-1", c)}
-    style={dStyle({ gap, p, wd: rest.wd, style: rest.style })}
-    aria-hidden="true"
+export const Input = ({ state, cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, onChange, ...rest }: DProps & React.InputHTMLAttributes<HTMLInputElement> & { state?: InputState }) => {
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
+  return <input
+    {...rest}
+    className={CN('rounded bg-zinc-800 border border-zinc-700 px-3 py-2 text-sm outline-none', growCn(grow), c)}
+    style={dStyle({ gap, p, wd, ht, style: rest.style })}
+    value={state ? state[0] : rest.value}
+    onChange={e => {
+      state?.[1](e.target.value)
+      onChange?.(e)
+    }}
   />
 }
 
-export const Progress = ({ value, color = 'blue', dot, grow, gap, p, ...rest }: DProps & { value: number, color?: Color, dot?: boolean }) => {
-  const c = rcn(rest as DProps)
+export const Textarea = ({ cn, cnIgnoreWrongUsage, ref, grow, gap, p, wd, ht, ...rest }: DProps & React.TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: React.RefObject<HTMLTextAreaElement | null> }) => {
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
+  return <textarea ref={ref} {...rest} className={CN('rounded bg-zinc-800 border border-zinc-700 px-3 py-2 text-sm outline-none w-full', growCn(grow), c)} style={dStyle({ gap, p, wd, ht, style: rest.style })} />
+}
+
+export const Select = ({ cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, ...rest }: DProps & React.SelectHTMLAttributes<HTMLSelectElement>) => {
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
+  return <select {...rest} className={CN('rounded bg-zinc-800 border border-zinc-700 px-3 py-2 text-sm outline-none cursor-pointer', growCn(grow), c)} style={dStyle({ gap, p, wd, ht, style: rest.style })} />
+}
+
+export const Grid = ({ children, cols, gap, ...rest }: DivProps & { cols?: number }) =>
+  <D {...rest} cn={CN('grid ui-grid', rcn(rest))} gap={gap ?? 4} style={{ ['--cols' as '--cols']: cols ?? Children.count(children), ...rest.style } as React.CSSProperties}>{children}</D>
+
+export const Scroll = ({ grow = true, ...rest }: DivProps) =>
+  <D {...rest} cn={CN('min-h-0 overflow-y-auto', rcn(rest))} grow={grow} />
+
+export const Hr = ({ vertical, color = 'gray', cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, ...rest }: DProps & { vertical?: boolean, color?: Color | 'gray' } & React.HTMLAttributes<HTMLDivElement>) => {
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
+  const border = color === 'gray' ? 'border-zinc-700' : ({
+    red: 'border-red-500',
+    blue: 'border-blue-500',
+    orange: 'border-orange-500',
+    purple: 'border-purple-500',
+    yellow: 'border-yellow-500',
+    green: 'border-green-500',
+  } satisfies Record<Color, string>)[color]
+
+  return <div
+    {...rest}
+    className={CN(vertical ? 'self-stretch border-l' : 'w-full border-t', border, growCn(grow), c)}
+    style={dStyle({ gap, p, wd, ht, style: rest.style })}
+    aria-hidden='true'
+  />
+}
+
+export const Progress = ({ value, color = 'blue', dot, cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, ...rest }: DProps & { value: number, color?: Color, dot?: boolean } & React.HTMLAttributes<HTMLDivElement>) => {
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
   const v = Math.max(0, Math.min(1, value))
   const fill = color === 'red' ? 'bg-red-500'
     : color === 'orange' ? 'bg-orange-500'
@@ -241,32 +290,36 @@ export const Progress = ({ value, color = 'blue', dot, grow, gap, p, ...rest }: 
     : 'bg-blue-500'
 
   if (dot) return <div
-    className={CN("rounded-full border border-zinc-700 bg-zinc-800 overflow-hidden", grow && "flex-1", c)}
-    style={dStyle({ gap, p, wd: rest.wd, style: { aspectRatio: '1 / 1', ...rest.style } })}
+    {...rest}
+    className={CN('rounded-full border border-zinc-700 bg-zinc-800 overflow-hidden', growCn(grow), c)}
+    style={dStyle({ gap, p, wd, ht, style: { aspectRatio: '1 / 1', ...rest.style } })}
   >
-    <div className={CN("h-full rounded-full", fill)} style={{ opacity: v ? 1 : 0.2 }} />
+    <div className={CN('h-full rounded-full', fill)} style={{ opacity: v ? 1 : 0.2 }} />
   </div>
 
   return <div
-    className={CN("h-2 overflow-hidden rounded-full bg-zinc-800 border border-zinc-700", grow && "flex-1", c)}
-    style={dStyle({ gap, p, wd: rest.wd, style: rest.style })}
+    {...rest}
+    className={CN('h-2 overflow-hidden rounded-full bg-zinc-800 border border-zinc-700', growCn(grow), c)}
+    style={dStyle({ gap, p, wd, ht, style: rest.style })}
   >
-    <div className={CN("h-full rounded-full", fill)} style={{ width: `${v * 100}%` }} />
+    <div className={CN('h-full rounded-full', fill)} style={{ width: `${v * 100}%` }} />
   </div>
 }
 
 export const Dropzone = ({
-  children, onFiles, multiple, accept, click, onClick, onDragOver, onDrop, ...rest
+  children, onFiles, multiple, accept, click, cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, onClick, onDragOver, onDrop, ...rest
 }: DProps & { onFiles: (files: File[]) => void, multiple?: boolean, accept?: string, click?: () => void } & React.HTMLAttributes<HTMLDivElement>) => {
   const input = useRef<HTMLInputElement>(null)
-  const c = rcn(rest)
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
   const push = (list: FileList | null) => {
     const files = list ? Array.from(list) : []
     if (files.length) onFiles(files)
   }
 
   return <div
-    className={CN("contents", c)}
+    {...rest}
+    className={CN(growCn(grow), c)}
+    style={dStyle({ gap, p, wd, ht, style: rest.style })}
     onClick={e => {
       click?.()
       input.current?.click()
@@ -285,7 +338,7 @@ export const Dropzone = ({
     <input
       ref={input}
       hidden
-      type="file"
+      type='file'
       multiple={multiple}
       accept={accept}
       onChange={e => push(e.target.files)}
@@ -294,18 +347,17 @@ export const Dropzone = ({
   </div>
 }
 
-export const Code = (props: DProps & { highlight?: string }) => {
-  const { children, highlight } = props
-  const c = rcn(props)
+export const Code = ({ children, highlight, cn, cnIgnoreWrongUsage, grow, gap, p, wd, ht, ...rest }: DProps & { highlight?: string } & React.HTMLAttributes<HTMLElement>) => {
+  const c = rcn({ cn, cnIgnoreWrongUsage, className: rest.className })
   const html = useMemo(() => highlight ? hljs.highlight(children as string, { language: highlight }).value : '', [children, highlight])
-  if (highlight) return <pre className={CN("rounded bg-zinc-900 border border-zinc-700 p-3 text-sm overflow-x-auto", c)}>
+  if (highlight) return <pre {...rest} className={CN('rounded bg-zinc-900 border border-zinc-700 p-3 text-sm overflow-x-auto', growCn(grow), c)} style={dStyle({ gap, p, wd, ht, style: rest.style })}>
     <code className={`hljs language-${highlight}`} dangerouslySetInnerHTML={{ __html: html }} />
   </pre>
-  return <code className={CN("bg-zinc-800 rounded px-1.5 py-0.5 text-sm font-mono", c)}>{children}</code>
+  return <code {...rest} className={CN('bg-zinc-800 rounded px-1.5 py-0.5 text-sm font-mono', growCn(grow), c)} style={dStyle({ gap, p, wd, ht, style: rest.style })}>{children}</code>
 }
 
-const marked = new Marked(markedHighlight({ langPrefix: "hljs language-", highlight: c => hljs.highlightAuto(c).value }))
-export const Md = ({ children, className }: { children: string, className?: string }) => {
+const marked = new Marked(markedHighlight({ langPrefix: 'hljs language-', highlight: c => hljs.highlightAuto(c).value }))
+export const Md = ({ children, ...rest }: { children: string } & React.HTMLAttributes<HTMLDivElement>) => {
   const html = useMemo(() => marked.parse(children) as string, [children])
-  return <div className={CN("ui-markdown", className)} dangerouslySetInnerHTML={{ __html: html }} />
+  return <div {...rest} className={CN('ui-markdown', rest.className)} dangerouslySetInnerHTML={{ __html: html }} />
 }

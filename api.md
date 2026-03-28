@@ -30,6 +30,84 @@ only that optional tailwind entry requires tailwind v4 processing in the host ap
 - `b44ui/tailwind.css`
 - `b44ui/styles.css`
 
+## shared api
+
+all rendered components should forward native rest props to their underlying element.
+
+that means this should work everywhere it makes sense:
+
+```tsx
+<Card style={{ opacity: 0.8 }} onClick={open} data-x="y" />
+```
+
+shared layout props:
+
+- `cn`
+- `style`
+- `grow`
+- `gap`
+- `p`
+- `wd`
+- `ht`
+
+implementation notes:
+
+- destructure shared layout props before spreading `...rest`
+- do not leak `grow`, `gap`, `p`, `wd`, `ht`, `cn`, or `cnIgnoreWrongUsage` onto dom nodes
+- `grow` should remain the simple flex growth escape hatch
+
+## layout
+
+- `App`
+  - root layout primitive
+  - wraps string children in `Md`
+  - props: `center`, `width`, `htScreen`
+  - `htScreen` means full viewport height app-shell mode
+  - in `htScreen` mode the inner stack should support `grow` children and scrolling layouts
+
+- `Centered`
+  - centered max-width container
+
+- `D`
+  - plain div
+  - also supports `row`, `col`, `align`, `ratio`
+  - use `<D row />` instead of `Row`
+  - use `<D col />` instead of `Col`
+
+- `Grid`
+  - css grid
+  - props: `cols`
+
+- `Card`
+  - bordered flex column card
+  - supports `row`, `col`, `align`
+  - should work with `grow` + scroll children
+
+- `Scroll`
+  - scrolling container
+  - vertical by default
+  - `grow` defaults to `true`
+  - intended for `Card`/`App htScreen` stacks
+
+## inputs
+
+- `Input`
+  - styled text input
+  - supports native input props
+  - also supports `state={[value, setValue]}` as sugar for controlled inputs
+
+```tsx
+let [name, setName] = useState('')
+
+<Input state={[name, setName]} placeholder="input supports useState natively" />
+```
+
+- `Textarea`
+  - styled textarea
+
+- `Select`
+  - styled select
+
 ## primitives
 
 - `A`
@@ -37,6 +115,11 @@ only that optional tailwind entry requires tailwind v4 processing in the host ap
   - supports `href`
   - also supports `onClick` with no `href`
   - if no `href`, it behaves like a keyboard-focusable button-link
+
+- `Btn`
+  - button primitive
+  - props: `click`, `color`, `ghost`, `sm`
+  - also supports `row`, `col`, `align` for icon + label layouts
 
 - `TabList`
   - simple wrapper for tabs
@@ -64,10 +147,35 @@ only that optional tailwind entry requires tailwind v4 processing in the host ap
   - clicking children opens the picker
   - dropping files also calls `onFiles`
 
-- `wd`
-  - shared layout prop on base primitives
-  - ratio of parent width, eg `wd={0.1}`
-  - intended to remove wrapper divs for simple width control
+- `Popover`
+  - hover popover wrapper
+  - props: `text`, `color`
+
+- `Muted`
+  - muted inline text
+
+- `Chip`
+  - inline badge
+  - props: `click`
+
+- `Tint`
+  - tinted block
+  - props: `color`
+
+- `Block`
+  - padded container
+  - props: `label`, `row`, `dashed`
+
+- `BlockSm`
+  - smaller padded container
+  - props: `dashed`
+
+- `Code`
+  - inline code or highlighted block
+  - props: `highlight`
+
+- `Md`
+  - markdown renderer
 
 ## publish
 

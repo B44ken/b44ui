@@ -1,10 +1,17 @@
 @import "highlight.js/styles/github-dark.css";
 
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.1; margin: 0; }
+h1 { font-size: 2em; }
+h2 { font-size: 1.6em; }
+h3 { font-size: 1.3em; }
+h4 { font-size: 1.1em; }
+
 .ui-markdown { line-height: 1.5; }
-.ui-markdown h1, .ui-markdown h2, .ui-markdown h3 { font-weight: 700; margin: 0; }
-.ui-markdown h1 { font-size: 1.5em; }
-.ui-markdown h2 { font-size: 1.25em; }
-.ui-markdown h3 { font-size: 1.1em; }
+.ui-markdown h1, .ui-markdown h2, .ui-markdown h3, .ui-markdown h4 { font-weight: 700; margin: 0; }
+.ui-markdown h1 { font-size: 2em; }
+.ui-markdown h2 { font-size: 1.6em; }
+.ui-markdown h3 { font-size: 1.3em; }
+.ui-markdown h4 { font-size: 1.1em; }
 .ui-markdown p { margin: 0.4em 0; }
 .ui-markdown p:first-child { margin-top: 0; }
 .ui-markdown p:last-child { margin-bottom: 0; }

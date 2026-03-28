@@ -223,9 +223,6 @@
   .mt-1 {
     margin-top: calc(var(--spacing) * 1);
   }
-  .contents {
-    display: contents;
-  }
   .flex {
     display: flex;
   }
@@ -244,8 +241,14 @@
   .h-full {
     height: 100%;
   }
+  .h-screen {
+    height: 100vh;
+  }
   .max-h-\[80vh\] {
     max-height: 80vh;
+  }
+  .min-h-0 {
+    min-height: calc(var(--spacing) * 0);
   }
   .min-h-screen {
     min-height: 100vh;
@@ -300,6 +303,9 @@
   }
   .gap-4 {
     gap: calc(var(--spacing) * 4);
+  }
+  .gap-5 {
+    gap: calc(var(--spacing) * 5);
   }
   .space-y-5 {
     :where(& > :not(:last-child)) {
@@ -497,6 +503,9 @@
   .py-2 {
     padding-block: calc(var(--spacing) * 2);
   }
+  .py-5 {
+    padding-block: calc(var(--spacing) * 5);
+  }
   .py-10 {
     padding-block: calc(var(--spacing) * 10);
   }
@@ -690,20 +699,40 @@ code.hljs {
   color: #ffdcd7;
   background-color: #67060c;
 }
+h1, h2, h3, h4 {
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 0;
+}
+h1 {
+  font-size: 2em;
+}
+h2 {
+  font-size: 1.6em;
+}
+h3 {
+  font-size: 1.3em;
+}
+h4 {
+  font-size: 1.1em;
+}
 .ui-markdown {
   line-height: 1.5;
 }
-.ui-markdown h1, .ui-markdown h2, .ui-markdown h3 {
+.ui-markdown h1, .ui-markdown h2, .ui-markdown h3, .ui-markdown h4 {
   font-weight: 700;
   margin: 0;
 }
 .ui-markdown h1 {
-  font-size: 1.5em;
+  font-size: 2em;
 }
 .ui-markdown h2 {
-  font-size: 1.25em;
+  font-size: 1.6em;
 }
 .ui-markdown h3 {
+  font-size: 1.3em;
+}
+.ui-markdown h4 {
   font-size: 1.1em;
 }
 .ui-markdown p {
