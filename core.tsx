@@ -15,13 +15,11 @@ const passthrough = [
     'transition', 'userSelect', 'resize',
     'position', 'inset', 'top', 'bottom', 'left', 'right', 'zIndex',
     'alignSelf', 'flex', 'flexDirection', 'outline',
-    'display', 'gridTemplateColumns',
+    'display', 'gridTemplateColumns', 'gridTemplateRows', 'pointerEvents',
 ] as const
-
 type Passthrough = typeof passthrough[number]
 
-// props that are consumed by Core and must NOT be forwarded to the DOM
-const consumed = new Set(['children', 'style', 'ref', 'contentEditable', 'click', 'hover', 'input', 'href', 'grow', 'row', 'col', 'align', 'textAlign'])
+const consumed = new Set(['children', 'style', 'click', 'hover', 'input', 'href', 'grow', 'row', 'col', 'align',])
 
 export type Props = {
     children?: ReactNode
@@ -35,7 +33,7 @@ export type Props = {
     row?: boolean
     col?: boolean
     align?: string
-    [key: string]: unknown
+    [key: string]: unknown,
 } & { [u in keyof typeof units]?: string | number }
     & { [p in Passthrough]?: string | number }
 

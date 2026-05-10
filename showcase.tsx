@@ -33,7 +33,7 @@ server(() => {
         <Hr />
 
         <D color='#888'>buttons</D>
-        <D row>
+        <D row align='left mid'>
             <Btn click={() => setCount(c => c + 1)}>default</Btn>
             <Btn purple click={() => setCount(c => c + 1)}>purple</Btn>
             <Btn sm click={() => setCount(c => c + 1)}>small</Btn>
@@ -53,19 +53,20 @@ server(() => {
 
         <Hr />
 
-        <D color='#888'>tabs</D>
-        <Tabs state={[tab, setTab]} list={['buttons', 'inputs', 'layout']} />
-        <Card>
-            {tab === 'buttons' && <Muted>Buttons tab content</Muted>}
-            {tab === 'inputs' && <Muted>Inputs tab content</Muted>}
-            {tab === 'layout' && <Muted>Layout tab content</Muted>}
-        </Card>
+        <D color='#888' col>tabs
+            <Tabs state={[tab, setTab]} list={['buttons', 'inputs', 'layout']} />
+            <Card>
+                {tab === 'buttons' && <Muted>buttons tab content</Muted>}
+                {tab === 'inputs' && <Muted>inputs tab content</Muted>}
+                {tab === 'layout' && <Muted>iayout tab content</Muted>}
+            </Card>
+        </D>
 
         <Hr />
 
         <D color='#888'>input / textarea / select</D>
         <D col>
-            <Muted>Input</Muted>
+            <Muted>Input ({inputVal})</Muted>
             <Input state={[inputVal, setInputVal]} />
         </D>
         <D col>
@@ -107,7 +108,7 @@ server(() => {
         <Hr />
 
         <D color='#888'>modal</D>
-        <Btn click={() => setModal(true)}>Open Modal</Btn>
+        <Btn click={() => setModal(true)}>open modal</Btn>
         <Modal open={modal} onClose={() => setModal(false)} gap={16}>
             <H3>my cool modal</H3>
             <Muted>you can write things here if you want</Muted>
@@ -122,5 +123,5 @@ server(() => {
             <Hr vertical />
             <Muted>right</Muted>
         </D>
-    </App>
+    </App >
 })

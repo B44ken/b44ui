@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react"
 import Markdown from 'marked-react'
 import { Prism } from 'react-syntax-highlighter'
 
-export const D = (props: Props) => <Core gap={8} {...props} />
+export const D = (props: Props) => <Core transition='0.15s' borderRadius={4} gap={8} {...props} />
 
 export const A = (props: Props & { href: string }) => <D {...props} />
 
@@ -12,7 +12,7 @@ export const App = (props: Props) =>
   <D col wd='100vw' p={32} gap={16} minHt='100vh' background='#111' color='#eee' fontFamily='Inter, sans-serif' align='center mid' {...props}>{props.children}</D>
 
 export const Card = (props: Props) =>
-  <D col borderRadius={4} border='1px solid #333' background='#222' gap={16} p={16} {...props} />
+  <D col border='1px solid #333' background='#222' gap={16} p={16} {...props} />
 
 export const Btn = ({ purple, sm, ...props }: Props & { purple?: boolean, sm?: boolean }) => {
   if (sm) props.gap = 6, props.p = '4px 12px', props.fontSize = 13
@@ -20,13 +20,13 @@ export const Btn = ({ purple, sm, ...props }: Props & { purple?: boolean, sm?: b
   props.border = '1px solid ' + (purple ? '#63a' : '#444')
   props.background = purple ? '#63a' : '#333'
   props.hover = { background: purple ? '#74b' : '#444', border: '1px solid ' + (purple ? '#74b' : '#444') } as Props
-  return <D row borderRadius={4} cursor='pointer' align='center mid' transition='background 0.15s, border-color 0.15s' {...props} />
+  return <D row cursor='pointer' align='center mid' {...props} />
 }
 
 export const Chip = ({ ...props }: Props) =>
   <D row align='center mid' p='4px 10px' borderRadius={999}
     border='1px solid #3f3f46' background='#222' fontSize={13}
-    cursor='pointer' userSelect='none' transition='background 0.15s'
+    cursor='pointer' userSelect='none'
     hover={{ background: '#333' } as Props} {...props} />
 
 export const Code = ({ lang, children }: Props & { lang: string }) =>
@@ -36,7 +36,7 @@ export const Dropzone = ({ onFiles, accept, multiple, dashed, ...props }:
   Props & { onFiles?: (f: File[]) => void, accept?: string, multiple?: boolean, dashed?: boolean }) => {
   const ref = useRef<HTMLInputElement>(null)
   const push = (l: FileList | null) => { if (l?.length) onFiles?.(Array.from(l)) }
-  return <D cursor='pointer' transition='border-color 0.2s' border={dashed ? '2px dashed #3f3f46' : undefined} borderRadius={dashed ? 6 : undefined}
+  return <D cursor='pointer' border={dashed ? '2px dashed #3f3f46' : undefined}
     hover={dashed ? { border: '2px dashed #6633aa' } : {}} click={() => ref.current?.click()} {...props}>
     <input ref={ref} type='file' hidden accept={accept} multiple={multiple} onChange={e => push(e.target.files)} />
     {props.children}
@@ -53,7 +53,7 @@ export const Hr = ({ vertical: vert, ...props }: Props & { vertical?: boolean })
 export const Input = ({ state: [x, setX], ...props }: Props & { state: [string, (v: string) => void] }) => {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => { if (ref.current && document.activeElement != ref.current) ref.current.textContent = x }, [x])
-  return <Core p='8px 12px' borderRadius={4} border='1px solid #333' background='#111' color='#eee' fontSize={14} outline='none' minHt='1em' {...props} ref={ref} contentEditable input={setX} />
+  return <Core ref={ref} contentEditable input={setX} p={8} border='1px solid #333' outline='none' minHt='1em' {...props} />
 }
 
 export const Md = (props: Props) =>
@@ -77,7 +77,7 @@ export const Popover = ({ text, ...props }: Props & { text: ReactNode }) =>
 
 export const Progress = ({ dot, value, ht = 6 }: { ht?: number, value: number | boolean, dot?: number }) =>
   <D ht={ht} wd={dot ? ht : '100%'} borderRadius={ht} background='#222' overflow='hidden'>
-    <D ht='100%' borderRadius={ht} background='#63a' transition='width 0.3s'
+    <D ht='100%' borderRadius={ht} background='#63a'
       wd={`${Math.max(0, Math.min(1, Number(value))) * 100}%`} />
   </D>
 
@@ -93,8 +93,8 @@ export const Select = <T,>({ state: [x, setX], options, ...props }: Props & { op
   </select>
 
 export const Tab = ({ active, click, ...props }: Props & { active?: boolean, click?: () => void }) =>
-  <D p='6px 14px' borderRadius={4} cursor='pointer' fontSize={14}
-    userSelect='none' transition='all 0.15s' click={click}
+  <D p='6px 14px' cursor='pointer' fontSize={14}
+    userSelect='none' click={click}
     background={active ? '#222' : 'transparent'}
     border={active ? '1px solid #333' : '1px solid transparent'}
     hover={!active ? { background: '#111' } as Props : undefined}
