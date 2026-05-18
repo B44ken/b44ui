@@ -1,8 +1,9 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Core, type Props } from "./core"
 import { useEffect, useRef, type ReactNode } from "react"
 import Markdown from 'marked-react'
 import { Prism } from 'react-syntax-highlighter'
+import oneDark from 'react-syntax-highlighter/dist/esm/styles/prism/one-dark'
 
 export const D = (props: Props) => <Core transition='0.15s' borderRadius={4} gap={8} {...props} />
 
@@ -23,14 +24,15 @@ export const Btn = ({ purple, sm, ...props }: Props & { purple?: boolean, sm?: b
   return <D row cursor='pointer' align='center mid' {...props} />
 }
 
-export const Chip = ({ ...props }: Props) =>
-  <D row align='center mid' p='4px 10px' borderRadius={999}
-    border='1px solid #3f3f46' background='#222' fontSize={13}
+export const Chip = ({ purple, ...props }: Props & { purple?: boolean }) =>
+  <D row align='center mid' p='4px 10px' ht='1.8em' borderRadius={999}
+    border={'1px solid ' + (purple ? '#63a' : '#3f3f46')}
+    background={purple ? '#63a' : '#222'} fontSize={13}
     cursor='pointer' userSelect='none'
-    hover={{ background: '#333' } as Props} {...props} />
+    hover={{ background: purple ? '#74b' : '#333' } as Props} {...props} />
 
-export const Code = ({ lang, children }: Props & { lang: string }) =>
-  <Prism language={lang}>{children as string}</Prism>
+export const Code = ({ lang, children, ...props }: Props & { lang: string }) =>
+  <D overflow='auto' maxWd='100%' minWd={0} {...props}><Prism language={lang} style={oneDark} customStyle={{ fontSize: 13, padding: 8, margin: 0 }}>{children as string}</Prism></D>
 
 export const Dropzone = ({ onFiles, accept, multiple, dashed, ...props }:
   Props & { onFiles?: (f: File[]) => void, accept?: string, multiple?: boolean, dashed?: boolean }) => {
@@ -56,8 +58,13 @@ export const Input = ({ state: [x, setX], ...props }: Props & { state: [string, 
   return <Core ref={ref} contentEditable input={setX} p={8} border='1px solid #333' outline='none' minHt='1em' {...props} />
 }
 
+const mdRenderer = {
+  code: (code: ReactNode, lang: string | undefined) =>
+    <Code key={String(code).slice(0, 32)} lang={lang || 'text'}>{code as string}</Code>,
+}
+
 export const Md = (props: Props) =>
-  <D {...props}><Markdown>{props.children as string}</Markdown></D>
+  <D minWd={0} overflow='auto' {...props}><Markdown renderer={mdRenderer}>{props.children as string}</Markdown></D>
 
 export const Modal = ({ open, onClose, bare, ...props }: Props & { open: boolean, onClose?: () => void, bare?: boolean }) =>
   open && <D position='fixed' inset='0' background={bare ? 'transparent' : '#0004'} zIndex={50} wd='100vw' ht='100%' row align='center mid' click={() => onClose?.()} {...(bare ? props : {})}>
@@ -80,6 +87,20 @@ export const Progress = ({ dot, value, ht = 6 }: { ht?: number, value: number | 
     <D ht='100%' borderRadius={ht} background='#63a'
       wd={`${Math.max(0, Math.min(1, Number(value))) * 100}%`} />
   </D>
+
+export const Resize = ({ children, initial = 0, min = 300, gap = 8 }: { children: ReactNode[], initial?: number, min?: number, gap?: number }) => {
+  const [wdOrig, setWd] = useState<number>(initial)
+  const [drag, setDrag] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const BCR = ref.current?.getBoundingClientRect()
+  const wd = BCR ? Math.max(min, Math.min(BCR.width - min, wdOrig == -1 ? BCR.width / 2 : wdOrig)) : 0
+
+  return <D grow ref={ref} row ht='100%' gap={0} onPointerMove={(ev: any) => drag && setWd(ev.clientX - BCR!.left)} onPointerUp={() => setDrag(false)}>
+    <D wd={wd} transition='none'>{children[0]}</D>
+    <D wd={gap} cursor='col-resize' onPointerDown={() => setDrag(true)} />
+    <D wd={BCR ? BCR.width - wd - gap : 0} grow={!BCR} transition='none'>{children[1]}</D>
+  </D>
+}
 
 export const Scroll = (props: Props) =>
   <D grow overflow='auto' minHt='0' {...props} />
