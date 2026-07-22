@@ -1,4 +1,4 @@
-import React, { useState, type CSSProperties, type ReactNode, type Ref } from "react"
+import React, { useState, CSSProperties, ReactNode, Ref } from 'react'
 
 export type Color = 'purple'
 
@@ -16,10 +16,14 @@ const passthrough = [
     'position', 'inset', 'top', 'bottom', 'left', 'right', 'zIndex',
     'alignSelf', 'flex', 'flexDirection', 'outline',
     'display', 'gridTemplateColumns', 'gridTemplateRows', 'pointerEvents',
+    'whiteSpace', 'textAlign', 'flexShrink', 'flexWrap', 'boxSizing',
+    'borderBottom', 'borderRight', 'transform', 'transformOrigin',
+    'aspectRatio', 'alignContent', 'textOverflow',
+    'letterSpacing', 'textWrap', 'alignItems', 'justifyContent', 'marginTop', 'marginBottom'
 ] as const
 type Passthrough = typeof passthrough[number]
 
-const consumed = new Set(['children', 'style', 'click', 'hover', 'input', 'href', 'grow', 'row', 'col', 'align',])
+const consumed = new Set(['children', 'style', 'click', 'hover', 'input', 'href', 'grow', 'row', 'col', 'align'])
 
 export type Props = {
     children?: ReactNode
@@ -49,13 +53,15 @@ export const Core = (props: Props) => {
 
     rest.onClick = (e: MouseEvent) => {
         if (props.click) props.click(e)
-        if (props.href) window.location.href = props.href
     }
     rest.onInput = (e: Event) => {
         if (props.input) props.input((e.currentTarget as HTMLElement).textContent ?? '')
     }
-    rest.onMouseEnter = () => setIsHover(true)
-    rest.onMouseLeave = () => setIsHover(false)
+
+    if (props.hover) {
+      rest.onMouseEnter = () => setIsHover(true)
+      rest.onMouseLeave = () => setIsHover(false)
+    }
 
     for (const key in props) {
         if (consumed.has(key)) continue
@@ -79,9 +85,16 @@ export const Core = (props: Props) => {
         if (word === 'top') style[y] = 'flex-start'
         if (word === 'mid') style[y] = 'center'
         if (word === 'bot') style[y] = 'flex-end'
+        if (word === 'base') style.alignItems = 'baseline'
     }
 
     if (isHover && props.hover) Object.assign(style, props.hover)
 
+    if (props.href) {   // real <a>: ctrl/cmd/middle-click open a new tab; plain click still navigates
+        if (style.display == null) style.display = 'block'
+        if (style.color == null) style.color = 'inherit'
+        if (style.textDecoration == null) style.textDecoration = 'none'
+        return <a href={props.href} style={style} {...rest}>{props.children as ReactNode}</a>
+    }
     return <div style={style} {...rest}>{props.children as ReactNode}</div>
 }

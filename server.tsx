@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { build } from 'esbuild'
+import { context } from 'esbuild'
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { ReactNode } from 'react'
@@ -26,9 +26,29 @@ export const server = (C: (url: string) => React.ReactNode, p?: number, W: any =
     },
   }
 
-  const result = await build({ entryPoints: [resolve(process.argv[1])], bundle: true, write: false, platform: 'browser', plugins: [shim] })
+  // Latest bundle + open SSE connections; rebuild on every file change and tell the page to reload.
+  let clientJs = ''
+  const clients = new Set<any>()
+  const livereload = {
+    name: 'livereload',
+    setup(build: any) {
+      build.onEnd((result: any) => {
+        if (result.outputFiles?.length) {
+          clientJs = result.outputFiles[0].text
+          for (const res of clients) res.write('data: reload\n\n')
+        }
+      })
+    },
+  }
 
-  const clientJs = result.outputFiles[0].text
+  const ctx = await context({
+    entryPoints: [resolve(process.argv[1])],
+    bundle: true, write: false, platform: 'browser',
+    plugins: [shim, livereload],
+  })
+  await ctx.rebuild()   // initial build -> fills clientJs via onEnd
+  await ctx.watch()     // rebuild on every save
+
   const html = (url: string) => `<html lang="en">
   <head>
     <meta charset="UTF-8">
@@ -36,13 +56,23 @@ export const server = (C: (url: string) => React.ReactNode, p?: number, W: any =
     <style>* { box-sizing: border-box; } body { margin: 0; padding: 0; }</style>
   </head>
   <body>
-    <script>  window._url = ${JSON.stringify(url)} </script>
+    <script>
+      window._url = ${JSON.stringify(url)}
+      new EventSource('/livereload').onmessage = () => location.reload()
+    </script>
     <div id="root"></div>
     <script type="module">${clientJs}</script>
   </body>
 </html>`
 
   createServer((req, res) => {
+    if (req.url === '/livereload') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' })
+      res.write('\n')
+      clients.add(res)
+      req.on('close', () => clients.delete(res))
+      return
+    }
     res.writeHead(200, { 'Content-Type': 'text/html' })
     res.end(html(req.url || '/'))
   }).listen(port, () => console.log(`listening on :${port}`))
