@@ -8,8 +8,8 @@ import type { Edge } from './tree'
 
 export const Hamburger = ({ onOpen, title }: { onOpen: (rect: DOMRect) => void, title?: string }) =>
   <D position='fixed' left={12} bottom={12} zIndex={60} wd={30} ht={30} row align='center mid'
-    cursor='pointer' userSelect='none' fontSize={15} color='#eee' title={title}
-    border='1px solid #444' background='#222' hover={{ background: '#333' } as Props}
+    cursor='pointer' userSelect='none' fontSize={15} color='var(--ink)' title={title}
+    border='1px solid var(--line)' background='var(--paper)' hover={{ background: 'var(--tint)' } as Props}
     click={(e: any) => onOpen((e.currentTarget as HTMLElement).getBoundingClientRect())}>
     ≡
   </D>
@@ -24,7 +24,7 @@ export const EdgeStrip = ({ edge }: { edge: Edge }) => {
     : { bottom: -8, left: 0, right: 0, height: 12 }
   return <D position='absolute' zIndex={20} borderRadius={2} background='transparent'
     cursor={row ? 'col-resize' : 'row-resize'} title='drag to pull out a new panel'
-    hover={{ background: '#444' } as Props} style={pos}
+    hover={{ background: 'var(--accent)' } as Props} style={pos}
     onMouseDown={(e: React.MouseEvent) => ws.startEdgePull(e, edge)} />
 }
 
@@ -34,22 +34,22 @@ export const RootDropHighlight = ({ zone }: { zone: Edge }) => {
     : zone == 'right' ? { right: 0, top: 0, bottom: 0, width: '22%' }
     : zone == 'top' ? { left: 0, right: 0, top: 0, height: '22%' }
     : { left: 0, right: 0, bottom: 0, height: '22%' }
-  return <D position='absolute' background='rgba(102,51,170,0.30)' border='1px solid #63a'
+  return <D position='absolute' background='color-mix(in srgb, var(--accent) 22%, transparent)' border='1px solid var(--accent)'
     borderRadius={3} pointerEvents='none' zIndex={30} style={pos} />
 }
 
 export const DragGhost = ({ drag }: { drag: DragState }) =>
   <D position='fixed' zIndex={200} pointerEvents='none' left={drag.x + 12} top={drag.y + 12}
-    background='#222' border='1px solid #444' p='4px 12px' fontSize={13} opacity={0.92}>
+    background='var(--paper)' border='1px solid var(--line)' p='4px 12px' fontSize={13} opacity={0.92}>
     {drag.title}
   </D>
 
 export const EmptyState = ({ onOpen }: { onOpen: (rect: DOMRect) => void }) =>
   <D grow row align='center mid'>
     <D col align='center mid' gap={8} p='40px 64px' cursor='pointer'
-      border='2px dashed #3f3f46' hover={{ border: '2px dashed #63a' } as Props}
+      border='1px dashed var(--dim)' hover={{ border: '1px dashed var(--accent)' } as Props}
       click={(e: any) => onOpen((e.currentTarget as HTMLElement).getBoundingClientRect())}>
-      <D fontSize={28} color='#777' userSelect='none' lineHeight={1}>+</D>
+      <D fontSize={28} color='var(--dim)' userSelect='none' lineHeight={1}>+</D>
       <Muted>add a panel</Muted>
     </D>
   </D>

@@ -49,6 +49,6 @@ export const Splitter = ({ row, node, index, containerRef }: {
     cursor={row ? 'col-resize' : 'row-resize'}
     onMouseDown={onMouseDown} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
     <D wd={row ? 2 : '100%'} ht={row ? '100%' : 2} borderRadius={2}
-      background={hover || active ? '#444' : 'transparent'} />
+      background={hover || active ? 'var(--accent)' : 'transparent'} />
   </D>
 }

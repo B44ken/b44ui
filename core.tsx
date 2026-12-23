@@ -23,7 +23,7 @@ const passthrough = [
 ] as const
 type Passthrough = typeof passthrough[number]
 
-const consumed = new Set(['children', 'style', 'click', 'hover', 'input', 'href', 'grow', 'row', 'col', 'align'])
+const consumed = new Set(['children', 'style', 'click', 'hover', 'input', 'href', 'grow', 'row', 'col', 'align', 'as'])
 
 export type Props = {
     children?: ReactNode
@@ -33,6 +33,7 @@ export type Props = {
     hover?: Partial<Record<Passthrough, string | number>>
     input?: (v: string) => void
     href?: string
+    as?: 'div' | 'button' | 'nav' | 'main' | 'header' | 'span'
     grow?: boolean
     row?: boolean
     col?: boolean
@@ -96,5 +97,7 @@ export const Core = (props: Props) => {
         if (style.textDecoration == null) style.textDecoration = 'none'
         return <a href={props.href} style={style} {...rest}>{props.children as ReactNode}</a>
     }
-    return <div style={style} {...rest}>{props.children as ReactNode}</div>
+    const Tag = (props.as ?? 'div') as 'div'
+    if (props.as === 'button') rest.type ??= 'button', rest.className = `b44 ${rest.className ?? ''}`
+    return <Tag style={style} {...rest}>{props.children as ReactNode}</Tag>
 }

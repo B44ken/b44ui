@@ -24,13 +24,13 @@ export const PaneTitle = ({ leaf, compact }: { leaf: LeafNode, compact: boolean 
 
   return <>
     <D row align='left mid' gap={6} p='2px 8px' m='0 -4px' cursor='pointer'
-      userSelect='none' whiteSpace='nowrap' fontWeight={700} fontSize={compact ? 13 : 16}
-      hover={{ background: '#333' } as Props}
+      userSelect='none' whiteSpace='nowrap' fontWeight={600} fontSize={13}
+      hover={{ background: 'var(--tint)' } as Props}
       click={(e: any) => {
         if (ws.didDrag.current) return
         setMenu((e.currentTarget as HTMLElement).getBoundingClientRect())
       }}>
-      {title}<D color='#777' fontSize={compact ? 9 : 10}>▾</D>
+      {title}<D color='var(--dim)' fontSize={compact ? 9 : 10}>▾</D>
     </D>
     {menu && <Menu anchor={menu} items={items} onClose={() => setMenu(null)} />}
   </>
