@@ -1,4 +1,4 @@
-// every color in b44ui comes from here. override a variable to retheme; light-dark() follows color-scheme
+// internal: every color in b44ui comes from here, injected by <App>. light-dark() follows color-scheme
 export const theme = `
 :root {
     color-scheme: light dark;
