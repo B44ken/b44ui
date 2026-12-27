@@ -3,6 +3,7 @@ import {
     Input, Textarea, Select, Progress, Modal, Dropzone, Alert, Badge, Empty, Field, IconBtn,
     Label, List, MediaCard, NavItem, Page, PageHeader, Row, Segmented, Code
 } from "./lib"
+import { Chart } from "./Chart"
 import { server } from "./server"
 import React from "react"
 
@@ -133,6 +134,13 @@ server(() => {
                 src={`data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'><rect width='4' height='3' fill='#8ab'/></svg>")}`} />
         </Grid>
         <Code lang='python'>{"import other_python_file"}</Code>
+
+        <Hr />
+
+        <D color='var(--dim)'>chart</D>
+        <Card><Chart label='loss by step' fmt={v => v.toFixed(1)} min={0} marks={[{ at: 0.4, label: 'goal' }]} series={[
+            { label: 'train', points: Array.from({ length: 20 }, (_, i) => [i, 2 / (1 + i / 4) + (i % 3) / 10]) },
+            { label: 'test', points: Array.from({ length: 5 }, (_, i) => [i * 4, 2.1 / (1 + i)]) }]} /></Card>
 
         <Hr />
 
