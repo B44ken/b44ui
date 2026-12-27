@@ -6,6 +6,7 @@
     ".": "./lib.tsx",
     "./server": "./server.tsx",
     "./Menu": "./Menu.tsx",
+    "./Chart": "./Chart.tsx",
     "./workspace": "./workspace/index.ts"
   },
   "peerDependencies": {
