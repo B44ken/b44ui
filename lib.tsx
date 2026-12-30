@@ -3,7 +3,25 @@ import { Core, type Props } from "./core"
 export type { Props } from "./core"
 import { useEffect, useRef, type ReactNode } from "react"
 import Markdown from 'marked-react'
-import { Prism } from 'react-syntax-highlighter'
+import { PrismLight as Prism } from 'react-syntax-highlighter'
+import bash from 'react-syntax-highlighter/dist/esm/languages/prism/bash'
+import c from 'react-syntax-highlighter/dist/esm/languages/prism/c'
+import cpp from 'react-syntax-highlighter/dist/esm/languages/prism/cpp'
+import css from 'react-syntax-highlighter/dist/esm/languages/prism/css'
+import cssExtras from 'react-syntax-highlighter/dist/esm/languages/prism/css-extras'
+import diff from 'react-syntax-highlighter/dist/esm/languages/prism/diff'
+import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javascript'
+import json from 'react-syntax-highlighter/dist/esm/languages/prism/json'
+import jsx from 'react-syntax-highlighter/dist/esm/languages/prism/jsx'
+import markdown from 'react-syntax-highlighter/dist/esm/languages/prism/markdown'
+import markup from 'react-syntax-highlighter/dist/esm/languages/prism/markup'
+import python from 'react-syntax-highlighter/dist/esm/languages/prism/python'
+import toml from 'react-syntax-highlighter/dist/esm/languages/prism/toml'
+import tsx from 'react-syntax-highlighter/dist/esm/languages/prism/tsx'
+import typescript from 'react-syntax-highlighter/dist/esm/languages/prism/typescript'
+import verilog from 'react-syntax-highlighter/dist/esm/languages/prism/verilog'
+import vhdl from 'react-syntax-highlighter/dist/esm/languages/prism/vhdl'
+import yaml from 'react-syntax-highlighter/dist/esm/languages/prism/yaml'
 import oneDark from 'react-syntax-highlighter/dist/esm/styles/prism/one-dark'
 
 import { theme } from './theme'
@@ -47,8 +65,17 @@ export const Badge = ({ tone, ...props }: Props & { tone?: 'good' | 'bad' | 'acc
   <D display='inline-flex' p='1px 7px' borderRadius={999} fontSize={11} fontWeight={500} whiteSpace='nowrap' background='var(--tint)'
     color={tone ? `var(--${tone})` : 'var(--dim)'} {...props} />
 
+// all of prism is 200 kB. other languages show without colors until they are added here
+Object.entries({ bash, c, cpp, css, cssExtras, diff, javascript, json, jsx, markdown, markup, python, toml, tsx, typescript, verilog, vhdl, yaml })
+  .forEach(([name, language]) => Prism.registerLanguage(name, language))
+
+// the default renderer goes through the whole theme again for every token
+type Token = { type: string, value?: string | number, properties?: { className?: string[] }, children?: Token[] }
+const token = (t: Token, i: number): ReactNode => t.type === 'text' ? t.value :
+  <span key={i} style={Object.assign({}, ...(t.properties?.className ?? []).map(name => (oneDark as Record<string, object>)[name]))}>{t.children?.map(token)}</span>
+
 export const Code = ({ lang, children, ...props }: Props & { lang: string }) =>
-  <D overflow='auto' maxWd='100%' minWd={0} borderRadius={8} background='var(--code)' {...props}><Prism language={lang} style={oneDark}
+  <D overflow='auto' maxWd='100%' minWd={0} borderRadius={8} background='var(--code)' {...props}><Prism language={lang} style={oneDark} wrapLines={false} renderer={({ rows }) => (rows as Token[]).map(token)}
     customStyle={{ fontSize: 12.5, padding: 12, margin: 0, background: 'none' }} codeTagProps={{ style: { fontFamily: 'var(--mono)', background: 'none' } }}>{children as string}</Prism></D>
 
 // ---- page structure: Page > Crumbs + Nav + (PageHeader, List, Grid...) ----
